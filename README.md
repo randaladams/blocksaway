@@ -8,7 +8,9 @@ A block puzzle game for Android. No ads, no accounts, no internet permission.
 
 ## Get the app
 
-Every push to `main` builds an APK. Open the **Actions** tab, pick the newest *Android app* run, and download **BlocksAway-apk** (you need to be signed in to GitHub). Unzip it on your phone and open `BlocksAway.apk`.
+On your Android phone, download [BlocksAway.apk](https://github.com/randaladams/blocksaway/releases/latest/download/BlocksAway.apk) and open it. Android will ask you to allow installs from your browser.
+
+Every push to `main` builds a new version and updates that link. Installing it over the old one keeps your progress.
 
 ## Work on it
 

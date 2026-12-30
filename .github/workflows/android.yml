@@ -26,3 +26,22 @@ jobs:
           name: BlocksAway-apk
           path: BlocksAway.apk
           if-no-files-found: error
+
+  # Posts the APK on the Releases page. The "latest" download link always points at the newest one.
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BlocksAway-apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "v1.0.${{ github.run_number }}" BlocksAway.apk
+          --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest
+          --title "Blocks Away 1.0.${{ github.run_number }}"
+          --notes "Test build for Android 7 and newer. Download BlocksAway.apk and open it to install."

@@ -9,7 +9,7 @@ android {
         minSdk 24
         targetSdk 36
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
-        versionName '1.0'
+        versionName "1.0.${System.getenv('GITHUB_RUN_NUMBER') ?: 'dev'}"
     }
 
     // The game itself lives in /web and is packed into the app as it is.
