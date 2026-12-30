@@ -6,10 +6,17 @@ const $ = id => document.getElementById(id), native = window.Android || null;
 
 /* ---- Saving: the Android app keeps it in app storage, a browser keeps it in localStorage ---- */
 const KEY = 'blocksaway';
-const data = { v: 1, diff: 'easy', adv: { easy: 0, hard: 0 }, tries: {}, daily: {}, best: 0, games: {}, sound: true, buzz: true };
+const data = { v: 1, level: 0, tries: {}, daily: {}, best: 0, games: {}, sound: true, buzz: true };
 try {
   const raw = native ? native.load() : localStorage.getItem(KEY), got = raw && JSON.parse(raw);
-  if (got && got.v === 1) Object.assign(data, got);
+  if (got && got.v === 1) {
+    Object.assign(data, got);
+    if (got.level === undefined && got.adv) {   // older saves had 12 levels per picture: keep what was uncovered
+      const n = Math.max(got.adv.easy, got.adv.hard), i = Math.floor(n / 12);
+      data.level = i >= L.PICTURES ? L.TOTAL : L.FIRST[i] + Math.floor(P.list[i].cells.length * (n % 12) / 12);
+      data.tries = {}; delete data.games['adv-easy']; delete data.games['adv-hard']; delete data.adv; delete data.diff;
+    }
+  }
 } catch (e) { /* start fresh */ }
 function save() { try { const s = JSON.stringify(data); if (native) native.save(s); else localStorage.setItem(KEY, s); } catch (e) { /* storage is off */ } }
 Snd.on = data.sound;
@@ -36,20 +43,20 @@ function go(name) {
   ['home', 'adventure', 'daily', 'play'].forEach(s => { $(s).hidden = s !== name; });
   if (name !== 'play') stage.stop();
   if (name === 'home') drawHome();
-  if (name === 'adventure') { picIndex = Math.min(L.PICTURES - 1, Math.floor(data.adv[data.diff] / 12)); drawAdventure(); }
+  if (name === 'adventure') { picIndex = L.pictureOf(Math.min(L.TOTAL, data.level + 1)); drawAdventure(); }
   if (name === 'daily') { day = today(); month = null; drawDaily(); }
   focusFirst();
 }
 
 /* ---- Home ---- */
-const doneIn = (diff, pic) => Math.max(0, Math.min(12, data.adv[diff] - pic * 12));
+const TINT = ['#1fc777', '#ffc93c', '#ff7f1f', '#e8336f'];   // very easy, easy, hard, very hard
 function drawHome() {
   startSky();
   const W = Math.min(window.innerWidth - 32, 460), wide = window.innerWidth > window.innerHeight;
   A.logo($('logo'), Math.min(wide ? window.innerWidth * .42 : W * .94, window.innerHeight * .5));
-  const done = data.adv[data.diff], i = Math.min(L.PICTURES - 1, Math.floor(done / 12));
-  A.picture($('homePic'), P.list[i], doneIn(data.diff, i), Math.min(140, W * .36));
-  $('advLine').textContent = P.list[i].name + ', ' + data.diff;
+  const done = data.level, n1 = Math.min(L.TOTAL, done + 1), i = L.pictureOf(n1);
+  A.picture($('homePic'), P.list[i], L.shown(done, i), Math.min(140, W * .36));
+  $('advLine').textContent = done >= L.TOTAL ? 'Every picture finished' : P.list[i].name + ', ' + L.TIERS[L.tier(n1)].toLowerCase();
   $('advPlay').textContent = done >= L.TOTAL ? 'All done' : 'Level ' + (done + 1);
   const g = A.fit($('dayTile'), 58, 58), n = new Date().getDate(), d = data.daily[today()] || {};
   A.block(g, 0, 0, 58, d.hard ? A.BLOCKS[1] : d.easy ? A.BLOCKS[3] : A.BLOCKS[5], 0);
@@ -77,19 +84,23 @@ const startSky = () => { if (!sky) sky = requestAnimationFrame(drift); };
 
 /* ---- Adventure ---- */
 function drawAdventure() {
-  const diff = data.diff, done = data.adv[diff], p = P.list[picIndex], here = doneIn(diff, picIndex);
-  $('advDiff').innerHTML = ['easy', 'hard'].map(d => '<button class="' + d + '" data-diff="' + d + '" aria-pressed="' + (d === diff) + '">' + cap(d) + '</button>').join('');
+  const done = data.level, p = P.list[picIndex], here = L.shown(done, picIndex), size = p.cells.length, next = done + 1, over = done >= L.TOTAL;
   $('picPrev').disabled = picIndex === 0; $('picNext').disabled = picIndex === L.PICTURES - 1;
-  $('picName').textContent = p.name; $('picCount').textContent = here === 12 ? 'Picture complete' : here + ' of 12 levels won';
-  $('dots').innerHTML = Array.from({ length: 12 }, (_, i) => { const n = picIndex * 12 + i + 1, c = n <= done ? 'done' : n === done + 1 ? 'now' : ''; return '<button data-level="' + n + '" class="' + c + '"' + (c ? '' : ' disabled') + ' aria-label="Level ' + n + (c === 'done' ? ', won' : c ? '' : ', locked') + '">' + n + '</button>'; }).join('');
-  $('advStart').textContent = done >= L.TOTAL ? 'Every level won' : 'Play level ' + (done + 1); $('advStart').disabled = done >= L.TOTAL;
+  $('picName').textContent = p.name; $('picCount').textContent = here === size ? 'Picture complete. Tap a square to replay it.' : here + ' of ' + size + ' squares';
+  // The next few levels, so you can see what is coming.
+  const from = Math.min(Math.max(1, next), L.TOTAL - 4);
+  $('path').innerHTML = [0, 1, 2, 3, 4].map(k => { const n = from + k, t = L.tier(n); return '<span class="t' + t + (n === next ? ' now' : '') + '"><b>' + n + '</b>' + L.TIERS[t] + '</span>'; }).join('');
+  $('advStart').textContent = over ? 'Every level won' : 'Play level ' + next; $('advStart').disabled = over;
   const r = document.querySelector('.gallery').getBoundingClientRect();
-  A.picture($('pic'), p, here, Math.max(150, Math.min(r.width - 116, r.height, 330)));
+  A.picture($('pic'), p, here, Math.max(150, Math.min(r.width - 116, r.height, 330)), undefined, over ? '' : TINT[L.tier(next)]);
 }
-function startLevel(diff, n) {
-  const id = diff + '-' + n;
-  play(L.level(diff, n, data.tries[id] || 0), 'adv-' + diff);
-}
+const startLevel = n => play(L.level(n, data.tries[n] || 0), 'adv');
+/* Tapping an uncovered square replays its level. */
+$('pic').addEventListener('click', e => {
+  const c = $('pic'), b = c.getBoundingClientRect(), { cell, m } = c.grid, x = Math.floor((e.clientX - b.left - m) / cell), y = Math.floor((e.clientY - b.top - m) / cell);
+  const i = P.list[picIndex].cells.findIndex(q => q.x === x && q.y === y), n = L.FIRST[picIndex] + i + 1;
+  if (i >= 0 && n <= data.level + 1 && n <= L.TOTAL) { Snd.play('tap'); startLevel(n); }
+});
 
 /* ---- Daily ---- */
 function streak() {
@@ -127,7 +138,7 @@ function play(c, slot, fresh) {
   if (!fresh && kept && kept.cfg.id === c.id && !kept.state.over) { cfg = kept.cfg; G = new E.Game(cfg, kept.state); }
   else { cfg = c; G = new E.Game(cfg); }
   closeSheet(); go('play');
-  $('pTitle').textContent = cfg.mode === 'classic' ? 'Classic' : cfg.mode === 'daily' ? 'Daily, ' + cfg.diff : 'Level ' + cfg.n + ', ' + cfg.diff;
+  $('pTitle').textContent = cfg.mode === 'classic' ? 'Classic' : cfg.mode === 'daily' ? 'Daily, ' + cfg.diff : 'Level ' + cfg.n; $('pTier').textContent = cfg.mode === 'adventure' ? L.TIERS[cfg.tier] : ''; $('pTier').className = 't' + cfg.tier;
   $('hint').textContent = cfg.mode === 'adventure' && cfg.n === 1 && !G.placed ? 'Drag a piece up to the board. Fill a row or column to clear it.' : '';
   drawHud(); stage.start(G); keep();
 }
@@ -159,12 +170,12 @@ function placed(ev) {
   if (ev.over) result = setTimeout(() => { Snd.play(ev.over); buzz(ev.over === 'win' ? 60 : 30); ev.over === 'win' ? winSheet() : loseSheet(); }, ev.over === 'win' ? 1250 : 1300);
 }
 function won() {
-  if (cfg.mode === 'adventure') { G.first = cfg.n > data.adv[cfg.diff]; data.adv[cfg.diff] = Math.max(data.adv[cfg.diff], cfg.n); delete data.tries[cfg.id]; }
+  if (cfg.mode === 'adventure') { G.first = cfg.n > data.level; data.level = Math.max(data.level, cfg.n); delete data.tries[cfg.n]; }
   else { const d = data.daily[cfg.day] = data.daily[cfg.day] || {}; d[cfg.diff] = 1; if (cfg.day === today()) d.onDay = 1; }
 }
 function retry() {
   delete data.games[slotName];
-  if (cfg.mode === 'adventure') { data.tries[cfg.id] = (data.tries[cfg.id] || 0) + 1; play(L.level(cfg.diff, cfg.n, data.tries[cfg.id]), slotName, true); }
+  if (cfg.mode === 'adventure') { data.tries[cfg.n] = (data.tries[cfg.n] || 0) + 1; play(L.level(cfg.n, data.tries[cfg.n]), slotName, true); }
   else if (cfg.mode === 'daily') play(L.daily(cfg.day, cfg.diff), slotName, true);
   else startClassic(true);
 }
@@ -181,10 +192,10 @@ function winSheet() {
     openSheet('<h2>Challenge won!</h2><canvas id="wc"></canvas><p>' + (cfg.day === today() ? days(s) + ' in a row' : 'Added to your calendar') + '</p>' + (other ? '<button class="main" data-act="harder">Try it on Hard</button>' : '') + '<button class="main alt" data-act="leave">Calendar</button>', leave);
     const g = A.fit($('wc'), 220, 110); A.winged(g, 110, 62, 74, cfg.diff === 'hard' ? A.BLOCKS[1] : A.BLOCKS[3], .3, -.08, cfg.diff === 'hard' ? 1 : 3); return;
   }
-  const i = Math.floor((cfg.n - 1) / 12), full = cfg.n % 12 === 0, done = doneIn(cfg.diff, i), more = cfg.n < L.TOTAL;
-  openSheet('<h2>' + (full ? 'Picture complete!' : 'Level ' + cfg.n + ' won!') + '</h2><canvas id="wc"></canvas><p>' + P.list[i].name + ', ' + done + ' of 12</p>' + (more ? '<button class="main" data-act="next">Level ' + (cfg.n + 1) + '</button>' : '') + '<button class="main alt" data-act="leave">Levels</button>', leave);
+  const i = L.pictureOf(cfg.n), p = P.list[i], done = L.shown(data.level, i), full = G.first && done === p.cells.length, n = data.level + 1, more = n <= L.TOTAL;
+  openSheet('<h2>' + (full ? 'Picture complete!' : 'Level ' + cfg.n + ' won!') + '</h2><canvas id="wc"></canvas><p>' + p.name + ', ' + done + ' of ' + p.cells.length + '</p>' + (more ? '<button class="main" data-act="next">Level ' + n + '<small class="t' + L.tier(n) + '">' + L.TIERS[L.tier(n)] + '</small></button>' : '') + '<button class="main alt" data-act="leave">See the picture</button>', leave);
   const c = $('wc'), t0 = performance.now(), size = Math.min(230, window.innerHeight * .36), still = matchMedia('(prefers-reduced-motion: reduce)').matches || !G.first;
-  (function step(now) { if (!c.isConnected) return; const t = still ? 1 : Math.max(0, (now - t0 - 250) / 1300); A.picture(c, P.list[i], done, size, t); if (t < 1) requestAnimationFrame(step); })(t0);
+  (function step(now) { if (!c.isConnected) return; const t = Math.max(0, (now - t0 - 250) / 800); A.picture(c, p, done, size, still || t >= 1 ? undefined : t); if (!still && t < 1) requestAnimationFrame(step); })(t0);
 }
 function loseSheet() {
   const swap = G.swaps > 0 && G.movesLeft() !== 0, classic = cfg.mode === 'classic', out = G.movesLeft() === 0;
@@ -218,13 +229,13 @@ function settings() {
 }
 const ACT = {
   close: closeSheet, leave,
-  next: () => startLevel(cfg.diff, cfg.n + 1),
+  next: () => startLevel(data.level + 1),
   harder: () => startDaily('hard'),
   retry, restart: retry,
   swap: () => { G.swap(); closeSheet(); stage.start(G); drawHud(); keep(); },
   update: () => { if (newer) { save(); native.installUpdate(); } else { window.onUpdate('checking', ''); native.checkUpdate(); } },
   askReset: () => openSheet('<h2>Erase everything?</h2><p>This clears your levels, calendar, streak and best score. It can\u2019t be undone.</p><button class="main" data-act="close">Keep my progress</button><button class="link" data-act="reset">Erase it all</button>', closeSheet),
-  reset: () => { Object.assign(data, { diff: 'easy', adv: { easy: 0, hard: 0 }, tries: {}, daily: {}, best: 0, games: {} }); save(); closeSheet(); drawHome(); }
+  reset: () => { Object.assign(data, { level: 0, tries: {}, daily: {}, best: 0, games: {} }); save(); closeSheet(); drawHome(); }
 };
 const startDaily = d => play(L.daily(day, d), 'day-' + day + '-' + d);
 
@@ -235,14 +246,12 @@ document.addEventListener('click', e => {
   if (d.act) ACT[d.act]();
   else if (d.set) { data[d.set] = !data[d.set]; Snd.on = data.sound; b.setAttribute('aria-checked', data[d.set]); save(); buzz(20); }
   else if (d.go) settings();
-  else if (d.diff) { data.diff = d.diff; save(); picIndex = Math.min(L.PICTURES - 1, Math.floor(data.adv[data.diff] / 12)); drawAdventure(); }
-  else if (d.level) startLevel(data.diff, +d.level);
   else if (d.daily) startDaily(d.daily);
   else if (d.day) { day = d.day; drawDaily(); }
   else if (b.classList.contains('back')) back();
   else ({ goAdventure: () => go('adventure'), goDaily: () => go('daily'), goClassic: () => startClassic(false),
     picPrev: () => { picIndex--; drawAdventure(); }, picNext: () => { picIndex++; drawAdventure(); },
-    calPrev: () => { month--; drawDaily(); }, calNext: () => { month++; drawDaily(); }, advStart: () => startLevel(data.diff, data.adv[data.diff] + 1) }[b.id] || (() => {}))();
+    calPrev: () => { month--; drawDaily(); }, calNext: () => { month++; drawDaily(); }, advStart: () => startLevel(data.level + 1) }[b.id] || (() => {}))();
 });
 function back() {
   if (!$('veil').hidden) return sheetBack && sheetBack();

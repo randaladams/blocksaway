@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Blocks Away</title>
-<meta name="claude:search" content="Blocks Away is a block puzzle game. Drag jewel pieces onto an eight by eight board and fill rows or columns to clear them. It has adventure levels on easy and hard that uncover pixel pictures, a daily challenge with a calendar and streak, and an endless classic mode. No ads.">
+<meta name="claude:search" content="Blocks Away is a block puzzle game. Drag jewel pieces onto an eight by eight board and fill rows or columns to clear them. It has an adventure of mixed easy and hard levels, where each win uncovers one square of a pixel picture, a daily challenge with a calendar and streak, and an endless classic mode. No ads.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#12949a">
 <link rel="stylesheet" href="css/style.css">
@@ -22,10 +22,9 @@
 
 <section id="adventure" class="screen" hidden>
   <header><button class="icon back" aria-label="Back"></button><h2>Adventure</h2><span class="icon ghost"></span></header>
-  <div class="seg" id="advDiff"></div>
   <div class="gallery"><button class="icon prev" id="picPrev" aria-label="Previous picture"></button><canvas id="pic"></canvas><button class="icon next" id="picNext" aria-label="Next picture"></button></div>
   <p class="name"><b id="picName"></b><i id="picCount"></i></p>
-  <div class="dots" id="dots"></div>
+  <div class="path" id="path"></div>
   <button class="main" id="advStart"></button>
 </section>
 
@@ -38,7 +37,7 @@
 
 <section id="play" class="screen" hidden>
   <canvas id="stage" aria-label="Game board. Drag pieces from the tray, or use the arrow keys and Enter."></canvas>
-  <header><button class="icon back" aria-label="Save and leave"></button><h2 id="pTitle"></h2><button class="icon gear" data-go="settings" aria-label="Settings"></button></header>
+  <header><button class="icon back" aria-label="Save and leave"></button><h2><span id="pTitle"></span><small id="pTier"></small></h2><button class="icon gear" data-go="settings" aria-label="Settings"></button></header>
   <div id="hud"></div>
   <div id="boardSlot"></div>
   <p id="hint" role="status"></p>
@@ -47,8 +46,8 @@
 
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <script src="js/engine.js"></script>
-<script src="js/levels.js"></script>
 <script src="js/pictures.js"></script>
+<script src="js/levels.js"></script>
 <script src="js/art.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/stage.js"></script>

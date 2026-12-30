@@ -149,7 +149,7 @@ ooooooooooooo
 opopopopopopo
 ooooooooooooo` }
 ];
-/* Order in which cells are uncovered: a fixed scatter, so each win adds spots all over the picture. */
+/* Order in which cells are uncovered: a fixed scatter, one square for each level won. */
 list.forEach((p, n) => {
   p.rows = p.art.trim().split('\n');
   p.w = Math.max(...p.rows.map(r => r.length)); p.h = p.rows.length;
@@ -158,8 +158,6 @@ list.forEach((p, n) => {
 let r = n * 977 + 11;
   for (let i = p.cells.length - 1; i > 0; i--) { r = (r * 1103515 + 12345) % 2147483; const j = r % (i + 1), t = p.cells[i]; p.cells[i] = p.cells[j]; p.cells[j] = t; }
 });
-/* The cells that winning step i (0..11) uncovers. */
-const chunk = (p, i) => p.cells.slice(Math.floor(p.cells.length * i / 12), Math.floor(p.cells.length * (i + 1) / 12));
-const api = { list, chunk };
+const api = { list };
 if (typeof module !== 'undefined') module.exports = api; else root.Pictures = api;
 })(this);

@@ -2,9 +2,34 @@
 (function (root) {
 'use strict';
 const E = typeof module !== 'undefined' ? require('./engine.js') : root.Engine;
-const PER_PICTURE = 12;
-const PICTURES = 10;
-const TOTAL = PER_PICTURE * PICTURES;
+const P = typeof module !== 'undefined' ? require('./pictures.js') : root.Pictures;
+
+/* Every square of every picture is one level. */
+const PICTURES = P.list.length;
+const FIRST = [];                 // number of levels before each picture
+let TOTAL = 0;
+P.list.forEach(p => { FIRST.push(TOTAL); TOTAL += p.cells.length; });
+const pictureOf = n => { let i = PICTURES - 1; while (FIRST[i] >= n) i--; return i; };
+/* How many squares of picture i are uncovered after winning `done` levels. */
+const shown = (done, i) => Math.max(0, Math.min(P.list[i].cells.length, done - FIRST[i]));
+
+/* Difficulty is mixed: each run of ten levels holds a set number of each kind, in a scattered order. */
+const TIERS = ['Very easy', 'Easy', 'Hard', 'Very hard'];
+const MIX = [[3, 4, 2, 1], [3, 3, 3, 1], [2, 3, 3, 2]];
+const tiers = [0, 0, 1, 0, 1, 2, 1, 1, 3, 2];
+(function () {
+  const rng = new E.Rng(E.hash('ba-mix'));
+  while (tiers.length < TOTAL) {
+    const bag = [];
+    MIX[Math.min(2, Math.floor(pictureOf(tiers.length + 1) / 2))].forEach((c, t) => { for (let i = 0; i < c; i++) bag.push(t); });
+    // Never two very hard levels in a row, and never more than two tough ones together.
+    const good = () => { const a = tiers.slice(-2).concat(bag); return a.every((t, i) => !(t === 3 && a[i + 1] === 3) && !(t > 1 && a[i + 1] > 1 && a[i + 2] > 1)); };
+    do rng.shuffle(bag); while (!good());
+    tiers.push(...bag);
+  }
+  tiers.length = TOTAL;
+})();
+const tier = n => tiers[n - 1];
 
 /* Symmetrical starting blocks, never a full line. */
 function startBoard(rng, count, kinds) {
@@ -35,24 +60,22 @@ function splitGoals(rng, kinds, total) {
   return goals;
 }
 
-/* diff is 'easy' or 'hard'; n is 1..TOTAL; attempt changes the pieces on a retry, not the level. */
-function level(diff, n, attempt) {
-  const rng = new E.Rng(E.hash('ba-' + diff + '-' + n));
-  const t = (n - 1) / (TOTAL - 1), step = (n - 1) % PER_PICTURE, last = step === PER_PICTURE - 1;
-  const hard = diff === 'hard';
-  // Each picture ramps up, ends on a big level, then the next one starts gently.
-  const heat = Math.min(1, t * 0.75 + step / PER_PICTURE * 0.2 + (last ? 0.12 : 0));
-  let kindCount = hard ? 2 + Math.round(heat * 2) : 1 + Math.round(heat * 2.4);
-  if (!hard && n < 4) kindCount = 1;
-  const kinds = rng.shuffle([1, 2, 3, 4, 5]).slice(0, kindCount).sort();
-  const total = hard ? 22 + heat * 44 : 6 + Math.min(n, 6) + heat * 28;
-  const fill = hard ? 8 + Math.round(heat * 14) : (n < 3 ? 0 : 4 + Math.round(heat * 10));
+/* n is 1..TOTAL; attempt changes the pieces on a retry, not the level. */
+const RULES = [
+  { kinds: 1, gems: 7, more: 4, fill: 4, hard: 0 },
+  { kinds: 2, gems: 15, more: 8, fill: 8, hard: 0.2 },
+  { kinds: 3, gems: 32, more: 10, fill: 14, hard: 0.75 },
+  { kinds: 4, gems: 54, more: 12, fill: 20, hard: 1 }
+];
+function level(n, attempt) {
+  const rng = new E.Rng(E.hash('ba-level-' + n)), k = tier(n), r = RULES[k];
+  const t = Math.min(1, n / TOTAL + rng.next() * 0.3);   // later levels ask for a few more gems
+  const kinds = rng.shuffle([1, 2, 3, 4, 5]).slice(0, r.kinds).sort();
   return {
-    mode: 'adventure', id: diff + '-' + n, diff, n, fair: true, swaps: 1,
-    hard: hard ? 0.55 + heat * 0.45 : heat * 0.45,
-    goals: splitGoals(rng, kinds, total),
-    start: startBoard(rng, fill, kinds),
-    seed: E.hash('pieces-' + diff + '-' + n + '-' + (attempt || 0))
+    mode: 'adventure', id: 'level-' + n, n, tier: k, fair: true, swaps: 1, hard: r.hard,
+    goals: splitGoals(rng, kinds, r.gems + r.more * t),
+    start: startBoard(rng, n < 3 ? 0 : r.fill, kinds),
+    seed: E.hash('pieces-' + n + '-' + (attempt || 0))
   };
 }
 
@@ -88,6 +111,6 @@ function daily(key, diff) {
   throw new Error('No playable daily for ' + key);
 }
 
-const api = { PER_PICTURE, PICTURES, TOTAL, level, classic, daily, dailyType, dayNumber };
+const api = { PICTURES, TOTAL, FIRST, TIERS, tier, pictureOf, shown, level, classic, daily, dailyType, dayNumber };
 if (typeof module !== 'undefined') module.exports = api; else root.Levels = api;
 })(this);

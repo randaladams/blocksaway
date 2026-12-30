@@ -42,23 +42,22 @@ ok('every tray in fair games can be placed', () => {
 });
 ok('pictures are the right count and size', () => {
   assert.equal(P.list.length, L.PICTURES);
-  P.list.forEach(p => { assert(p.rows.every(r => r.length === p.rows[0].length), p.name); assert(p.cells.length >= 48, p.name);
-    const seen = new Set(); for (let i = 0; i < 12; i++) P.chunk(p, i).forEach(c => seen.add(c)); assert.equal(seen.size, p.cells.length); });
+  P.list.forEach(p => { assert(p.rows.every(r => r.length === p.w), p.name); assert(p.cells.length >= 48, p.name); });
+  assert.equal(L.TOTAL, P.list.reduce((a, p) => a + p.cells.length, 0));
+  for (let n = 1; n <= L.TOTAL; n++) { const i = L.pictureOf(n); assert.equal(L.shown(n, i), n - L.FIRST[i]); assert(L.shown(n, i) >= 1); }
 });
 const report = {};
-ok('levels: starting boards are valid and all can be won', () => {
-  for (const d of ['easy', 'hard']) {
-    const win = [], moves = [];
-    for (let i = 1; i <= L.TOTAL; i++) {
-      const c = L.level(d, i, 0), f = new E.Game(c).fullLines(c.start);
-      assert(!f.rows.length && !f.cols.length); assert.deepEqual(c, L.level(d, i, 0));
-      let w = 0; const T = 8;
-      for (let a = 0; a < T; a++) { const g = E.botPlay(L.level(d, i, a), 400); if (g.over === 'win') { w++; moves.push(g.placed); } }
-      win.push(w / T);
-    }
-    report[d] = { winRateByPicture: Array.from({ length: 10 }, (_, k) => +(win.slice(k * 12, k * 12 + 12).reduce((a, b) => a + b) / 12).toFixed(2)),
-      never: win.map((w, i) => w ? 0 : i + 1).filter(Boolean), avgMoves: Math.round(moves.reduce((a, b) => a + b, 0) / moves.length) };
+ok('levels: mixed difficulty, valid boards, all can be won', () => {
+  const k = L.TIERS.map(() => ({ levels: 0, wins: 0, tries: 0, moves: 0 })), never = [];
+  for (let n = 1; n <= L.TOTAL; n++) {
+    const c = L.level(n, 0), f = new E.Game(c).fullLines(c.start), s = k[c.tier]; let w = 0, a = 0;
+    assert(!f.rows.length && !f.cols.length); assert.deepEqual(c, L.level(n, 0));
+    assert(!(c.tier === 3 && n < L.TOTAL && L.tier(n + 1) === 3));
+    for (; a < 4 || (!w && a < 60); a++) { const g = E.botPlay(L.level(n, a), 400); if (g.over === 'win') { w++; s.moves += g.placed; } if (a < 4) { s.tries++; if (g.over === 'win') s.wins++; } }
+    s.levels++; s.done = (s.done || 0) + w; if (!w) never.push(n);
   }
+  assert.deepEqual(never, []);
+  report.levels = { total: L.TOTAL, perPicture: P.list.map(p => p.cells.length), tiers: k.map((s, i) => L.TIERS[i] + ': ' + s.levels + ' levels, bot wins ' + Math.round(s.wins / s.tries * 100) + '%, ' + Math.round(s.moves / s.done) + ' moves') };
 });
 ok('daily challenges: a year of easy and hard, all winnable and repeatable', () => {
   let slow = 0; const sample = [];

@@ -76,19 +76,21 @@ function fit(cv, w, h) {
   cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.width = w + 'px'; cv.style.height = h + 'px';
   const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return g;
 }
-/* done = levels won in this picture; fresh = 0..1 while the newest cells drop in. */
-function picture(cv, p, done, size, fresh) {
-  const cell = Math.floor(size / Math.max(p.w, p.h) * 4) / 4, g = fit(cv, cell * p.w, cell * p.h);
-  for (let i = 0; i < 12; i++) root.Pictures.chunk(p, i).forEach((c, j) => {
-    const x = c.x * cell, y = c.y * cell;
-    round(g, x + cell * .05, y + cell * .05, cell * .9, cell * .9, cell * .2); g.fillStyle = 'rgba(2,28,36,.62)'; g.fill();
-    if (i >= done) return;
-    let k = 1;
-    if (fresh !== undefined && i === done - 1) k = Math.max(0, Math.min(1, fresh * 2.2 - j * .13));
-    if (k <= 0) return;
-    const s = cell * (k < 1 ? 1 + Math.sin(k * Math.PI) * .5 : 1) * Math.min(1, k * 2);
-    block(g, x + (cell - s) / 2, y + (cell - s) / 2, s, PIXELS[c.c], 0);
+/* done = squares uncovered; fresh = 0..1 while the newest square drops in; next rings the square being played for. */
+function picture(cv, p, done, size, fresh, next) {
+  const cell = Math.floor(size / Math.max(p.w, p.h) * 4) / 4, m = cell * 1.2, g = fit(cv, cell * p.w + m * 2, cell * p.h + m * 2);
+  cv.style.margin = -m + 'px'; g.translate(m, m); cv.grid = { cell, m };
+  p.cells.forEach((c, i) => {
+    round(g, c.x * cell + cell * .05, c.y * cell + cell * .05, cell * .9, cell * .9, cell * .2); g.fillStyle = 'rgba(2,28,36,.62)'; g.fill();
+    if (i < done && !(fresh !== undefined && i === done - 1)) block(g, c.x * cell, c.y * cell, cell, PIXELS[c.c], 0);
   });
+  const mid = c => [(c.x + .5) * cell, (c.y + .5) * cell];
+  if (next && p.cells[done]) { const [x, y] = mid(p.cells[done]), s = cell * 1.12; round(g, x - s / 2, y - s / 2, s, s, s * .24); g.fillStyle = next; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, cell * .13); g.stroke(); }
+  if (fresh !== undefined && done) {
+    const c = p.cells[done - 1], [x, y] = mid(c), k = Math.min(1, fresh * 1.5), s = cell * (1 + (1 - k * k) * 2.2);
+    g.globalAlpha = Math.min(1, k * 4); block(g, x - s / 2, y - s / 2, s, PIXELS[c.c], 0); g.globalAlpha = 1;
+    if (fresh > .66) { const q = (fresh - .66) / .34; g.globalAlpha = 1 - q; g.strokeStyle = '#fff'; g.lineWidth = cell * .16; g.beginPath(); g.arc(x, y, cell * (.6 + q * 1.4), 0, 7); g.stroke(); g.globalAlpha = 1; }
+  }
 }
 function logo(cv, w) {
   const h = w * .56, g = fit(cv, w, h), s = w * .142, cols = [1, 2, 3, 4, 5, 6], lift = [.03, -.05, .02, -.07, 0, -.1];
