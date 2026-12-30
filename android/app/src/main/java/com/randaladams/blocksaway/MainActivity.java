@@ -50,8 +50,8 @@ public class MainActivity extends Activity {
         s.setBlockNetworkLoads(true);
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(false);
-        updater = new Updater(this, (state, detail) -> runOnUiThread(() -> web.evaluateJavascript(
-                "window.onUpdate&&onUpdate(" + JSONObject.quote(state) + "," + JSONObject.quote(detail) + ")", null)));
+        updater = new Updater(this, (what, detail) -> runOnUiThread(() -> web.evaluateJavascript(
+                "window.onUpdate&&onUpdate(" + JSONObject.quote(what) + "," + JSONObject.quote(detail) + ")", null)));
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override
