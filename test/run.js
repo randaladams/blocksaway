@@ -47,12 +47,17 @@ ok('pictures are the right count and size', () => {
   for (let n = 1; n <= L.TOTAL; n++) { const i = L.pictureOf(n); assert.equal(L.shown(n, i), n - L.FIRST[i]); assert(L.shown(n, i) >= 1); }
 });
 const report = {};
+ok('each picture climbs from easy to 128 gems of 4 types', () => {
+  P.list.forEach((p, i) => { const a = L.FIRST[i], z = a + p.cells.length, avg = (x, y) => { let t = 0; for (let n = x; n <= y; n++) t += L.tier(n); return t / (y - x + 1); };
+    assert(L.tier(a + 1) === 0); const q = Math.floor(p.cells.length / 3); assert(avg(a + 1, a + q) + .5 < avg(a + q + 1, a + 2 * q) && avg(a + q + 1, a + 2 * q) + .5 < avg(z - q, z), p.name);
+    for (let n = z - L.FINALE + 1; n <= z; n++) { const g = Object.values(L.level(n, 0).goals); assert.equal(g.length, 4); assert.equal(g.reduce((x, y) => x + y), 128); } });
+  report.climb = P.list.map((p, i) => p.cells.map((_, k) => L.tier(L.FIRST[i] + k + 1)).join(''));
+});
 ok('levels: mixed difficulty, valid boards, all can be won', () => {
   const k = L.TIERS.map(() => ({ levels: 0, wins: 0, tries: 0, moves: 0 })), never = [];
   for (let n = 1; n <= L.TOTAL; n++) {
     const c = L.level(n, 0), f = new E.Game(c).fullLines(c.start), s = k[c.tier]; let w = 0, a = 0;
     assert(!f.rows.length && !f.cols.length); assert.deepEqual(c, L.level(n, 0));
-    assert(!(c.tier === 3 && n < L.TOTAL && L.tier(n + 1) === 3));
     for (; a < 4 || (!w && a < 60); a++) { const g = E.botPlay(L.level(n, a), 400); if (g.over === 'win') { w++; s.moves += g.placed; } if (a < 4) { s.tries++; if (g.over === 'win') s.wins++; } }
     s.levels++; s.done = (s.done || 0) + w; if (!w) never.push(n);
   }

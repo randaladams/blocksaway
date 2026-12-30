@@ -49,7 +49,7 @@ function go(name) {
 }
 
 /* ---- Home ---- */
-const TINT = ['#1fc777', '#ffc93c', '#ff7f1f', '#e8336f'];   // very easy, easy, hard, very hard
+const TINT = ['#1fc777', '#b5e04a', '#ffc93c', '#ff7f1f', '#e8336f'];   // very easy to very hard
 function drawHome() {
   startSky();
   const W = Math.min(window.innerWidth - 32, 460), wide = window.innerWidth > window.innerHeight;
@@ -99,7 +99,8 @@ const startLevel = n => play(L.level(n, data.tries[n] || 0), 'adv');
 $('pic').addEventListener('click', e => {
   const c = $('pic'), b = c.getBoundingClientRect(), { cell, m } = c.grid, x = Math.floor((e.clientX - b.left - m) / cell), y = Math.floor((e.clientY - b.top - m) / cell);
   const i = P.list[picIndex].cells.findIndex(q => q.x === x && q.y === y), n = L.FIRST[picIndex] + i + 1;
-  if (i >= 0 && n <= data.level + 1 && n <= L.TOTAL) { Snd.play('tap'); startLevel(n); }
+  if (i >= 0 && (n <= data.level + 1 || window.PREVIEW))   // the browser preview lets you try any level
+    { Snd.play('tap'); startLevel(n); }
 });
 
 /* ---- Daily ---- */
@@ -170,7 +171,7 @@ function placed(ev) {
   if (ev.over) result = setTimeout(() => { Snd.play(ev.over); buzz(ev.over === 'win' ? 60 : 30); ev.over === 'win' ? winSheet() : loseSheet(); }, ev.over === 'win' ? 1250 : 1300);
 }
 function won() {
-  if (cfg.mode === 'adventure') { G.first = cfg.n > data.level; data.level = Math.max(data.level, cfg.n); delete data.tries[cfg.n]; }
+  if (cfg.mode === 'adventure') { G.first = cfg.n === data.level + 1; if (G.first) data.level = cfg.n; delete data.tries[cfg.n]; }
   else { const d = data.daily[cfg.day] = data.daily[cfg.day] || {}; d[cfg.diff] = 1; if (cfg.day === today()) d.onDay = 1; }
 }
 function retry() {

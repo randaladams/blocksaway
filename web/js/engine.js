@@ -156,7 +156,7 @@ Game.prototype.dress = function (id) {
     const need = this.cfg.fair ? kinds.filter(g => this.goals[g] > 0) : kinds;
     const list = need.length ? need : kinds;
     const g = list[Math.floor(a * list.length)];
-    const count = Math.min(n, 1 + Math.floor(b * 3));
+    const count = b < (this.cfg.rich || 0) ? n : Math.min(n, 1 + Math.floor(b * 3));   // rich levels often fill a whole piece
     for (let i = 0; i < count; i++) gems[(start + i) % n] = g;
   }
   return { id, color, gems };
