@@ -18,7 +18,7 @@ const shown = (done, i) => Math.max(0, Math.min(P.list[i].cells.length, done - F
 const TIERS = ['Very easy', 'Easy', 'Medium', 'Hard', 'Very hard'];
 const CLIMB = [
   [0, [55, 33, 6, 6, 0]],
-  [0.3, [18, 37, 25, 18, 2]],
+  [0.3, [18, 37, 27, 18, 0]],
   [0.6, [5, 17, 36, 32, 10]],
   [0.85, [0, 5, 20, 45, 30]],
   [1, [0, 0, 0, 30, 70]]
