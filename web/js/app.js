@@ -192,10 +192,29 @@ function loseSheet() {
   openSheet('<h2>' + (out ? 'Out of pieces' : 'No room left') + '</h2>' + (classic ? '<div class="num">' + G.score.toLocaleString() + '</div><p>' + (G.beat ? 'New best score!' : 'Best ' + data.best.toLocaleString()) + '</p>' : '<p>' + need + '</p>') +
     (swap ? '<button class="main" data-act="swap">Swap pieces, free</button><p>You get one swap each game.</p>' : '') + '<button class="main ' + (swap ? 'alt' : '') + '" data-act="retry">' + (classic ? 'New game' : 'Try again') + '</button><button class="link" data-act="leave">Leave</button>', leave);
 }
+/* Updates: only in the Android app. The app calls onUpdate as it goes. */
+const canUpdate = !!(native && native.version);
+let newer = '';
+const UPDATE = {
+  checking: () => 'Checking\u2026', current: () => 'You have the newest version', available: v => 'Version ' + v + ' is ready',
+  downloading: p => 'Downloading, ' + p + '%', installing: () => 'Android will ask you to confirm',
+  permission: () => 'Allow installs, come back, then tap Update now', cancelled: () => 'Update cancelled',
+  offline: () => 'Couldn\u2019t check. Are you online?', failed: () => 'The update didn\u2019t work. Try again.'
+};
+const updateRow = () => canUpdate ? '<div class="update"><button class="main alt" data-act="update">' + (newer ? 'Update now' : 'Check for update') + '</button><p id="upText" role="status">' + (newer ? UPDATE.available(newer) : 'Version ' + native.version()) + '</p></div>' : '';
+window.onUpdate = (state, detail) => {
+  if (state === 'available') newer = detail;
+  if (state === 'current') newer = '';
+  const p = $('upText'); if (!p) return;
+  p.textContent = UPDATE[state](detail);
+  const b = document.querySelector('[data-act="update"]');
+  b.disabled = state === 'checking' || state === 'downloading' || state === 'installing';
+  b.textContent = newer ? 'Update now' : 'Check for update';
+};
 function settings() {
   const row = (k, n) => '<button class="row" role="switch" aria-checked="' + data[k] + '" data-set="' + k + '">' + n + '<u></u></button>';
   openSheet('<h2>Settings</h2>' + row('sound', 'Sound') + row('buzz', 'Vibration') + (screen === 'play' ? '<button class="main alt" data-act="restart">Restart this game</button>' : '') +
-    '<button class="main" data-act="close">Done</button>' + (screen === 'home' ? '<button class="link" data-act="askReset">Erase all progress</button>' : ''), closeSheet);
+    '<button class="main" data-act="close">Done</button>' + (screen === 'home' ? updateRow() + '<button class="link" data-act="askReset">Erase all progress</button>' : ''), closeSheet);
 }
 const ACT = {
   close: closeSheet, leave,
@@ -203,6 +222,7 @@ const ACT = {
   harder: () => startDaily('hard'),
   retry, restart: retry,
   swap: () => { G.swap(); closeSheet(); stage.start(G); drawHud(); keep(); },
+  update: () => { if (newer) { save(); native.installUpdate(); } else { window.onUpdate('checking', ''); native.checkUpdate(); } },
   askReset: () => openSheet('<h2>Erase everything?</h2><p>This clears your levels, calendar, streak and best score. It can\u2019t be undone.</p><button class="main" data-act="close">Keep my progress</button><button class="link" data-act="reset">Erase it all</button>', closeSheet),
   reset: () => { Object.assign(data, { diff: 'easy', adv: { easy: 0, hard: 0 }, tries: {}, daily: {}, best: 0, games: {} }); save(); closeSheet(); drawHome(); }
 };

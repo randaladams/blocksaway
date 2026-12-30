@@ -18,9 +18,12 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.window.OnBackInvokedDispatcher;
 
+import org.json.JSONObject;
+
 /** Shows the game, which is bundled in the app, full screen. */
 public class MainActivity extends Activity {
     private WebView web;
+    private Updater updater;
     private String insets = "0,0,0,0";
 
     @Override
@@ -43,8 +46,12 @@ public class MainActivity extends Activity {
         web.setHapticFeedbackEnabled(false);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
+        // The game page can never go online. Only Updater can, when the player asks.
+        s.setBlockNetworkLoads(true);
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(false);
+        updater = new Updater(this, (state, detail) -> runOnUiThread(() -> web.evaluateJavascript(
+                "window.onUpdate&&onUpdate(" + JSONObject.quote(state) + "," + JSONObject.quote(detail) + ")", null)));
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -111,6 +118,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        Updater.detach();
         web.destroy();
         super.onDestroy();
     }
@@ -136,6 +144,21 @@ public class MainActivity extends Activity {
             if (v == null || !v.hasVibrator()) return;
             if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
             else v.vibrate(ms);
+        }
+
+        @JavascriptInterface
+        public String version() {
+            return updater.version();
+        }
+
+        @JavascriptInterface
+        public void checkUpdate() {
+            updater.check();
+        }
+
+        @JavascriptInterface
+        public void installUpdate() {
+            updater.install();
         }
 
         @JavascriptInterface

@@ -1,6 +1,6 @@
 # Blocks Away
 
-A block puzzle game for Android. No ads, no accounts, no internet permission.
+A block puzzle game for Android. No ads, no accounts. The app goes online only when you tap **Check for update** in Settings.
 
 - **Adventure:** 120 levels on Easy and another 120 on Hard. Collect gems; each win uncovers part of a pixel picture.
 - **Daily challenge:** a new puzzle each day on Easy and Hard, rotating between gem hunt, high score and limited moves. Everyone gets the same pieces.
