@@ -18,6 +18,7 @@ const sounds = {
   tap: () => note(660, 0, .06, .06, 'sine'),
   clear: n => { const b = Math.min(n - 1, 6); [0, 1, 2].forEach(i => note(scale[b + i], i * .07, .32, .13)); note(scale[b] * 2, .16, .5, .05, 'sine'); },
   gem: n => note(1200 + Math.min(n, 12) * 70, 0, .12, .05, 'sine'),
+  sweep: () => [784, 988, 1175, 1568, 1976].forEach((f, i) => note(f, .25 + i * .09, .55, .12)),
   win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * .11, .5, .13)),
   lose: () => [392, 330, 262].forEach((f, i) => note(f, i * .17, .4, .1))
 };

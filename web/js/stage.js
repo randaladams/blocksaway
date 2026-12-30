@@ -99,7 +99,7 @@ S.draw = function (now) {
   // Cleared blocks grow wings and leave.
   this.fx = this.fx.filter(f => {
     const t = (now - f.t) / f.len; if (t >= 1) { if (f.end) f.end(); return false; }
-    busy = true; if (t < 0) { if (f.v) g.drawImage(this.sprite(f.v), f.x - c / 2, f.y - c / 2, c, c); return true; }
+    busy = true; if (t < 0) { if (f.v && !f.late) g.drawImage(this.sprite(f.v), f.x - c / 2, f.y - c / 2, c, c); return true; }
     if (f.gem) {
       const e = t * t * (3 - 2 * t), x = f.x + (f.tx - f.x) * e, y = f.y + (f.ty - f.y) * e - Math.sin(t * Math.PI) * 40;
       A.gemShape(g, x, y, c * .34 * (1 + Math.sin(t * Math.PI) * .5), f.gem);
@@ -112,7 +112,7 @@ S.draw = function (now) {
   });
   // Floating words
   this.pops = this.pops.filter(q => {
-    const t = (now - q.t) / 1000; if (t >= 1) return false; busy = true; if (t < 0) return true;
+    const t = (now - q.t) / (q.len || 1000); if (t >= 1) return false; busy = true; if (t < 0) return true;
     const k = Math.min(1, t * 7), z = q.size * (.6 + .4 * k);
     g.globalAlpha = t < .7 ? 1 : (1 - t) / .3; g.font = z + 'px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     const w = g.measureText(q.text).width / 2 + 12, x = Math.max(w, Math.min(this.W - w, q.x)), y = q.y - t * c * .8;
@@ -163,11 +163,19 @@ S.commit = function (slot, x, y) {
     this.pops.push({ t: now + 90, x: mx, y: my, text: '+' + ev.points, size: c * .75, color: '#fff' });
     const words = ['', '', 'Double!', 'Triple!', 'Super!', 'Amazing!', 'Unreal!'];
     const say = ev.sweep ? 'Clean sweep!' : ev.lines > 1 ? words[Math.min(ev.lines, 6)] : ev.combo > 1 ? 'Combo x' + ev.combo : '';
-    if (say) this.pops.push({ t: now + 200, x: this.bx + c * 4, y: this.by + c * 3.4, text: say, size: c * 1.05, color: '#ffc93c' });
+    if (ev.sweep) this.celebrate(ev.sweep, now);
+    if (say) this.pops.push({ t: now + 200, x: this.bx + c * 4, y: this.by + c * 3.4, text: say, size: c * 1.05, color: '#ffc93c', len: ev.sweep ? 2400 : 1000 });
   }
   if (ev.over === 'lose') this.deadAt = now + 350;
   if (this.keys) { this.keys.on = false; const n = G.tray.findIndex(Boolean); if (!G.tray[this.keys.slot]) this.keys.slot = Math.max(0, n); }
   this.hooks.placed(ev); this.wake(); return true;
+};
+/* Clean sweep: gold blocks fly up across the empty board and the rewards are spelled out. */
+S.celebrate = function (w, now) {
+  const c = this.cell, say = this.game.cfg.mode === 'classic' || this.game.cfg.target ? ['+' + w.points + ' points'] : [];
+  if (w.gems) say.push(w.gems + ' of each gem'); if (w.blocks) say.push(w.blocks + ' extra blocks'); if (w.swap) say.push('+1 free swap');
+  say.forEach((t, i) => this.pops.push({ t: now + 650 + i * 160, len: 1900, x: this.bx + c * 4, y: this.by + c * (4.7 + i * .85), text: t, size: c * .62, color: '#fff' }));
+  if (!calm()) for (let i = 0; i < 18; i++) this.fx.push({ t: now + 350 + i * 45, len: 1300, late: true, x: this.bx + ((i * 5) % 8 + .5) * c, y: this.by + c * 8.4, v: 3, vx: (i % 3 - 1) * c, r: i });
 };
 /* Arrow keys, Enter and Escape: works with a keyboard now and a TV remote later. Returns true if used. */
 S.key = function (k) {

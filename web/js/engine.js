@@ -100,7 +100,7 @@ function solvable(m, list, budget) {
 }
 
 /* ---- A game ----
-   cfg: { mode, id, seed, hard (0..1), fair, goals: {gem: count}, target, moves, start: [64], swaps }
+   cfg: { mode, id, seed, hard (0..1), fair, goals: {gem: count}, blocks (how many to clear), target, moves, start: [64], swaps }
    fair = each tray is checked against the board so it can always be placed in some order.
    Daily games turn it off, so everyone gets the same pieces whatever they do. */
 function Game(cfg, saved) {
@@ -109,6 +109,7 @@ function Game(cfg, saved) {
   this.rng = new Rng(s.rng !== undefined ? s.rng : cfg.seed);
   this.board = (s.board || cfg.start || new Array(SIZE * SIZE).fill(0)).slice();
   this.goals = Object.assign({}, s.goals || cfg.goals);
+  this.blocks = s.blocks !== undefined ? s.blocks : (cfg.blocks || 0);   // blocks still to clear
   this.score = s.score || 0;
   this.combo = s.combo || 0;
   this.dry = s.dry || 0;
@@ -120,7 +121,7 @@ function Game(cfg, saved) {
   if (!this.tray) this.deal();
 }
 Game.prototype.save = function () {
-  return { rng: this.rng.s, board: this.board, goals: this.goals, score: this.score, combo: this.combo, dry: this.dry,
+  return { rng: this.rng.s, board: this.board, goals: this.goals, blocks: this.blocks, score: this.score, combo: this.combo, dry: this.dry,
     placed: this.placed, lines: this.lines, swaps: this.swaps, over: this.over, tray: this.tray };
 };
 Game.prototype.randomShape = function () {
@@ -208,7 +209,8 @@ Game.prototype.place = function (slot, x, y) {
         this.board[i] = 0;
       }
     }
-    if (this.board.every(v => !v)) { ev.sweep = true; ev.points += 150; }
+    if (this.cfg.blocks) this.blocks = Math.max(0, this.blocks - ev.cleared.length);
+    if (this.board.every(v => !v)) this.sweep(ev);
   } else if (++this.dry >= 3) { this.combo = 0; this.dry = 0; }
   this.score += ev.points;
   if (this.isWon()) this.over = 'win';
@@ -219,10 +221,20 @@ Game.prototype.place = function (slot, x, y) {
   ev.over = this.over;
   return ev;
 };
+/* Emptying the whole board earns points, plus help with whatever the level asks for and a spare swap. */
+const SWEEP = { points: 300, gems: 5, blocks: 25, maxSwaps: 3 };
+Game.prototype.sweep = function (ev) {
+  ev.sweep = { points: SWEEP.points, gems: 0, blocks: 0, swap: false };
+  ev.points += SWEEP.points;
+  for (const g in this.goals) if (this.goals[g] > 0) { this.goals[g] = Math.max(0, this.goals[g] - SWEEP.gems); ev.sweep.gems = SWEEP.gems; }
+  if (this.blocks > 0) { this.blocks = Math.max(0, this.blocks - SWEEP.blocks); ev.sweep.blocks = SWEEP.blocks; }
+  if (this.cfg.swaps && this.swaps < SWEEP.maxSwaps) { this.swaps++; ev.sweep.swap = true; }
+};
 Game.prototype.movesLeft = function () { return this.cfg.moves ? this.cfg.moves - this.placed : null; };
 Game.prototype.isStuck = function () { return !this.tray.some((t, i) => t && this.hasSpot(i)); };
 Game.prototype.isWon = function () {
   if (this.cfg.target) return this.score >= this.cfg.target;
+  if (this.cfg.blocks) return this.blocks <= 0;
   const g = Object.keys(this.goals);
   return g.length > 0 && g.every(k => this.goals[k] <= 0);
 };

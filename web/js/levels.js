@@ -84,11 +84,32 @@ function share(rng, kinds, total) {
   kinds.forEach((g, i) => { goals[g] = each[i]; });
   return goals;
 }
+/* About one level in five asks for a total number of blocks of any colour instead of gems. */
+const BLOCK_RULES = [
+  { blocks: [40, 70], hard: 0 }, { blocks: [70, 120], hard: 0.15 }, { blocks: [120, 190], hard: 0.3 },
+  { blocks: [200, 340], hard: 0.45 }, { blocks: [300, 500], hard: 0.5 }
+];
+const isBlocks = n => {
+  const { step, size } = place(n);
+  if (step === 4) return true;                                // an early one, to introduce the idea
+  if (step < 8 || step >= size - FINALE) return false;        // the finale is always 128 gems
+  const roll = k => E.hash('ba-kind-' + k) % 100;
+  return roll(n) < 30 && roll(n - 1) >= 30;                   // never two in a row
+};
 function level(n, attempt) {
   const rng = new E.Rng(E.hash('ba-level-' + n)), k = tier(n), r = RULES[k], { step, size } = place(n);
   const kinds = rng.shuffle([1, 2, 3, 4, 5]).slice(0, r.kinds);
   // The number of gems grows through the picture and tops out at 128 for the last few squares.
-  const total = Math.round(r.gems[0] + (r.gems[1] - r.gems[0]) * Math.min(1, step / (size - FINALE)));
+  const far = Math.min(1, step / (size - FINALE)), grow = ([a, b]) => Math.round(a + (b - a) * far);
+  if (isBlocks(n)) {
+    const q = BLOCK_RULES[k];
+    return {
+      mode: 'adventure', id: 'level-' + n, n, tier: k, fair: true, swaps: 1, hard: q.hard,
+      blocks: Math.round(grow(q.blocks) / 10) * 10, start: startBoard(rng, Math.round(r.fill * 0.7), []),
+      seed: E.hash('pieces-' + n + '-' + (attempt || 0))
+    };
+  }
+  const total = grow(r.gems);
   return {
     mode: 'adventure', id: 'level-' + n, n, tier: k, fair: true, swaps: 1, hard: r.hard, rich: r.rich,
     goals: share(rng, kinds, total),
@@ -129,6 +150,6 @@ function daily(key, diff) {
   throw new Error('No playable daily for ' + key);
 }
 
-const api = { PICTURES, TOTAL, FIRST, TIERS, FINALE, tier, pictureOf, shown, level, classic, daily, dailyType, dayNumber };
+const api = { PICTURES, TOTAL, FIRST, TIERS, FINALE, tier, isBlocks, pictureOf, shown, level, classic, daily, dailyType, dayNumber };
 if (typeof module !== 'undefined') module.exports = api; else root.Levels = api;
 })(this);

@@ -136,7 +136,7 @@ function play(c, slot, fresh) {
   else { cfg = c; G = new E.Game(cfg); }
   closeSheet(); go('play');
   $('pTitle').textContent = cfg.mode === 'classic' ? 'Classic' : cfg.mode === 'daily' ? 'Daily, ' + cfg.diff : 'Level ' + cfg.n; $('pTier').textContent = cfg.mode === 'adventure' ? L.TIERS[cfg.tier] : ''; $('pTier').className = 't' + cfg.tier;
-  $('hint').textContent = cfg.mode === 'adventure' && cfg.n === 1 && !G.placed ? 'Drag a piece up to the board. Fill a row or column to clear it.' : '';
+  $('hint').textContent = cfg.blocks && !G.placed ? 'Clear ' + cfg.blocks + ' blocks. Any color counts.' : cfg.mode === 'adventure' && cfg.n === 1 && !G.placed ? 'Drag a piece up to the board. Fill a row or column to clear it.' : '';
   drawHud(); stage.start(G); keep();
 }
 function keep() {
@@ -150,13 +150,16 @@ function drawHud(bump) {
   const kinds = Object.keys(G.goals), left = G.movesLeft(); let h = '';
   if (cfg.mode === 'classic') h = '<div class="score"><small>Best ' + data.best.toLocaleString() + '</small>' + G.score.toLocaleString() + '</div>';
   else if (cfg.target) h = '<div class="score"><small>Target ' + cfg.target.toLocaleString() + '</small>' + G.score.toLocaleString() + '<div class="bar"><i style="width:' + Math.min(100, G.score / cfg.target * 100) + '%"></i></div></div>';
+  else if (cfg.blocks) h = '<div class="score blocks"><span><canvas id="blockTile"></canvas>' + G.blocks + '</span><small>blocks to clear</small><div class="bar"><i style="width:' + (1 - G.blocks / cfg.blocks) * 100 + '%"></i></div></div>';
   else h = kinds.map(k => { const n = G.goals[k] + (pending[k] || 0); return '<div class="goal' + (n ? '' : ' ok') + (+k === bump ? ' bump' : '') + '" data-gem="' + k + '" aria-label="' + A.GEMS[k].name + ': ' + n + ' left"><canvas></canvas>' + (n || TICK) + '</div>'; }).join('');
   if (left !== null) h += '<div class="goal" aria-label="' + left + ' pieces left">' + left + '&nbsp;<small style="font:800 15px Nunito">pieces</small></div>';
   $('hud').innerHTML = h;
+  if ($('blockTile')) A.winged(A.fit($('blockTile'), 72, 42), 36, 23, 34, A.BLOCKS[2], .3, 0, 0);
   document.querySelectorAll('[data-gem] canvas').forEach(c => A.gemShape(A.fit(c, 34, 34), 17, 17, 13, +c.parentNode.dataset.gem));
 }
 function placed(ev) {
   Snd.play('place'); buzz(12);
+  if (ev.sweep) { Snd.play('sweep'); buzz(80); }
   if (ev.lines) { setTimeout(() => Snd.play('clear', ev.combo), 70); buzz(28); }
   ev.gems.forEach(({ g }) => { pending[g] = (pending[g] || 0) + 1; });
   const newBest = cfg.mode === 'classic' && G.score > data.best; if (newBest) { data.best = G.score; G.beat = true; }
@@ -164,7 +167,7 @@ function placed(ev) {
   if (ev.over === 'win') won();
   keep();
   drawHud();
-  if (ev.over) result = setTimeout(() => { Snd.play(ev.over); buzz(ev.over === 'win' ? 60 : 30); ev.over === 'win' ? winSheet() : loseSheet(); }, ev.over === 'win' ? 1250 : 1300);
+  if (ev.over) result = setTimeout(() => { Snd.play(ev.over); buzz(ev.over === 'win' ? 60 : 30); ev.over === 'win' ? winSheet() : loseSheet(); }, ev.over === 'win' ? (ev.sweep ? 2900 : 1250) : 1300);
 }
 function won() {
   if (cfg.mode === 'adventure') { G.first = cfg.n === data.level + 1; if (G.first) data.level = cfg.n; delete data.tries[cfg.n]; }
@@ -196,9 +199,9 @@ function winSheet() {
 }
 function loseSheet() {
   const swap = G.swaps > 0 && G.movesLeft() !== 0, classic = cfg.mode === 'classic', out = G.movesLeft() === 0;
-  const need = cfg.target ? (cfg.target - G.score).toLocaleString() + ' points to go' : Object.keys(G.goals).reduce((a, k) => a + G.goals[k], 0) + ' gems to go';
+  const need = cfg.blocks ? G.blocks + ' blocks to go' : cfg.target ? (cfg.target - G.score).toLocaleString() + ' points to go' : Object.keys(G.goals).reduce((a, k) => a + G.goals[k], 0) + ' gems to go';
   openSheet('<h2>' + (out ? 'Out of pieces' : 'No room left') + '</h2>' + (classic ? '<div class="num">' + G.score.toLocaleString() + '</div><p>' + (G.beat ? 'New best score!' : 'Best ' + data.best.toLocaleString()) + '</p>' : '<p>' + need + '</p>') +
-    (swap ? '<button class="main" data-act="swap">Swap pieces, free</button><p>You get one swap each game.</p>' : '') + '<button class="main ' + (swap ? 'alt' : '') + '" data-act="retry">' + (classic ? 'New game' : 'Try again') + '</button><button class="link" data-act="leave">Leave</button>', leave);
+    (swap ? '<button class="main" data-act="swap">Swap pieces, free</button><p>' + (G.swaps === 1 ? '1 swap' : G.swaps + ' swaps') + ' left. Empty the whole board to earn more.</p>' : '') + '<button class="main ' + (swap ? 'alt' : '') + '" data-act="retry">' + (classic ? 'New game' : 'Try again') + '</button><button class="link" data-act="leave">Leave</button>', leave);
 }
 /* Updates: only in the Android app. The app calls onUpdate as it goes. */
 const canUpdate = !!(native && native.version);
