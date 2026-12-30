@@ -49,14 +49,13 @@ function go(name) {
 }
 
 /* ---- Home ---- */
-const TINT = ['#1fc777', '#b5e04a', '#ffc93c', '#ff7f1f', '#e8336f'];   // very easy to very hard
 function drawHome() {
   startSky();
   const W = Math.min(window.innerWidth - 32, 460), wide = window.innerWidth > window.innerHeight;
   A.logo($('logo'), Math.min(wide ? window.innerWidth * .42 : W * .94, window.innerHeight * .5));
   const done = data.level, n1 = Math.min(L.TOTAL, done + 1), i = L.pictureOf(n1);
   A.picture($('homePic'), P.list[i], L.shown(done, i), Math.min(140, W * .36));
-  $('advLine').textContent = done >= L.TOTAL ? 'Every picture finished' : P.list[i].name + ', ' + L.TIERS[L.tier(n1)].toLowerCase();
+  $('advLine').textContent = done >= L.TOTAL ? 'Every picture finished' : P.list[i].name;
   $('advPlay').textContent = done >= L.TOTAL ? 'All done' : 'Level ' + (done + 1);
   const g = A.fit($('dayTile'), 58, 58), n = new Date().getDate(), d = data.daily[today()] || {};
   A.block(g, 0, 0, 58, d.hard ? A.BLOCKS[1] : d.easy ? A.BLOCKS[3] : A.BLOCKS[5], 0);
@@ -87,12 +86,9 @@ function drawAdventure() {
   const done = data.level, p = P.list[picIndex], here = L.shown(done, picIndex), size = p.cells.length, next = done + 1, over = done >= L.TOTAL;
   $('picPrev').disabled = picIndex === 0; $('picNext').disabled = picIndex === L.PICTURES - 1;
   $('picName').textContent = p.name; $('picCount').textContent = here === size ? 'Picture complete. Tap a square to replay it.' : here + ' of ' + size + ' squares';
-  // The next few levels, so you can see what is coming.
-  const from = Math.min(Math.max(1, next), L.TOTAL - 4);
-  $('path').innerHTML = [0, 1, 2, 3, 4].map(k => { const n = from + k, t = L.tier(n); return '<span class="t' + t + (n === next ? ' now' : '') + '"><b>' + n + '</b>' + L.TIERS[t] + '</span>'; }).join('');
   $('advStart').textContent = over ? 'Every level won' : 'Play level ' + next; $('advStart').disabled = over;
   const r = document.querySelector('.gallery').getBoundingClientRect();
-  A.picture($('pic'), p, here, Math.max(150, Math.min(r.width - 116, r.height, 330)), undefined, over ? '' : TINT[L.tier(next)]);
+  A.picture($('pic'), p, here, Math.max(150, Math.min(r.width - 116, r.height, 330)), undefined, over ? '' : '#ffc93c');
 }
 const startLevel = n => play(L.level(n, data.tries[n] || 0), 'adv');
 /* Tapping an uncovered square replays its level. */
@@ -194,7 +190,7 @@ function winSheet() {
     const g = A.fit($('wc'), 220, 110); A.winged(g, 110, 62, 74, cfg.diff === 'hard' ? A.BLOCKS[1] : A.BLOCKS[3], .3, -.08, cfg.diff === 'hard' ? 1 : 3); return;
   }
   const i = L.pictureOf(cfg.n), p = P.list[i], done = L.shown(data.level, i), full = G.first && done === p.cells.length, n = data.level + 1, more = n <= L.TOTAL;
-  openSheet('<h2>' + (full ? 'Picture complete!' : 'Level ' + cfg.n + ' won!') + '</h2><canvas id="wc"></canvas><p>' + p.name + ', ' + done + ' of ' + p.cells.length + '</p>' + (more ? '<button class="main" data-act="next">Level ' + n + '<small class="t' + L.tier(n) + '">' + L.TIERS[L.tier(n)] + '</small></button>' : '') + '<button class="main alt" data-act="leave">See the picture</button>', leave);
+  openSheet('<h2>' + (full ? 'Picture complete!' : 'Level ' + cfg.n + ' won!') + '</h2><canvas id="wc"></canvas><p>' + p.name + ', ' + done + ' of ' + p.cells.length + '</p>' + (more ? '<button class="main" data-act="next">Level ' + n + '</button>' : '') + '<button class="main alt" data-act="leave">See the picture</button>', leave);
   const c = $('wc'), t0 = performance.now(), size = Math.min(230, window.innerHeight * .36), still = matchMedia('(prefers-reduced-motion: reduce)').matches || !G.first;
   (function step(now) { if (!c.isConnected) return; const t = Math.max(0, (now - t0 - 250) / 800); A.picture(c, p, done, size, still || t >= 1 ? undefined : t); if (!still && t < 1) requestAnimationFrame(step); })(t0);
 }
