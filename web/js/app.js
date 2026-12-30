@@ -56,7 +56,7 @@ function drawHome() {
   const done = data.level, n1 = Math.min(L.TOTAL, done + 1), i = L.pictureOf(n1);
   A.picture($('homePic'), P.list[i], L.shown(done, i), Math.min(140, W * .36));
   $('advLine').textContent = done >= L.TOTAL ? 'Every picture finished' : P.list[i].name;
-  $('advPlay').textContent = done >= L.TOTAL ? 'All done' : 'Level ' + (done + 1);
+  $('advPlay').textContent = done >= L.TOTAL ? 'All done' : 'Level ' + L.numberIn(done + 1);
   const g = A.fit($('dayTile'), 58, 58), n = new Date().getDate(), d = data.daily[today()] || {};
   A.block(g, 0, 0, 58, d.hard ? A.BLOCKS[1] : d.easy ? A.BLOCKS[3] : A.BLOCKS[5], 0);
   g.font = '28px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = 'rgba(4,38,47,.8)'; g.strokeText(n, 29, 31); g.fillStyle = '#fff'; g.fillText(n, 29, 31);
@@ -86,7 +86,7 @@ function drawAdventure() {
   const done = data.level, p = P.list[picIndex], here = L.shown(done, picIndex), size = p.cells.length, next = done + 1, over = done >= L.TOTAL;
   $('picPrev').disabled = picIndex === 0; $('picNext').disabled = picIndex === L.PICTURES - 1;
   $('picName').textContent = p.name; $('picCount').textContent = here === size ? 'Picture complete. Tap a square to replay it.' : here + ' of ' + size + ' squares';
-  $('advStart').textContent = over ? 'Every level won' : 'Play level ' + next; $('advStart').disabled = over;
+  $('advStart').textContent = over ? 'Every picture finished' : L.pictureOf(next) !== picIndex ? 'Go to ' + P.list[L.pictureOf(next)].name : 'Play level ' + L.numberIn(next); $('advStart').disabled = over;
   const r = document.querySelector('.gallery').getBoundingClientRect();
   A.picture($('pic'), p, here, Math.max(150, Math.min(r.width - 116, r.height, 330)), undefined, over ? '' : '#ffc93c');
 }
@@ -135,7 +135,7 @@ function play(c, slot, fresh) {
   if (!fresh && kept && kept.cfg.id === c.id && !kept.state.over) { cfg = kept.cfg; G = new E.Game(cfg, kept.state); }
   else { cfg = c; G = new E.Game(cfg); }
   closeSheet(); go('play');
-  $('pTitle').textContent = cfg.mode === 'classic' ? 'Classic' : cfg.mode === 'daily' ? 'Daily, ' + cfg.diff : 'Level ' + cfg.n; $('pTier').textContent = cfg.mode === 'adventure' ? L.TIERS[cfg.tier] : ''; $('pTier').className = 't' + cfg.tier;
+  $('pTitle').textContent = cfg.mode === 'classic' ? 'Classic' : cfg.mode === 'daily' ? 'Daily, ' + cfg.diff : 'Level ' + L.numberIn(cfg.n); $('pTier').textContent = cfg.mode === 'adventure' ? L.TIERS[cfg.tier] : ''; $('pTier').className = 't' + cfg.tier;
   $('hint').textContent = cfg.blocks && !G.placed ? 'Clear ' + cfg.blocks + ' blocks. Any color counts.' : cfg.mode === 'adventure' && cfg.n === 1 && !G.placed ? 'Drag a piece up to the board. Fill a row or column to clear it.' : '';
   drawHud(); stage.start(G); keep();
 }
@@ -185,7 +185,7 @@ const startClassic = fresh => play(L.classic((Date.now() ^ Math.random() * 42949
 let sheetBack = null;
 function openSheet(html, onBack) { $('sheet').innerHTML = html; $('veil').hidden = false; sheetBack = onBack; focusFirst(); }
 function closeSheet() { $('veil').hidden = true; sheetBack = null; }
-const leave = () => { closeSheet(); go(cfg.mode === 'classic' ? 'home' : cfg.mode); };
+const leave = () => { closeSheet(); go(cfg.mode === 'classic' ? 'home' : cfg.mode); if (cfg.mode === 'adventure') { picIndex = L.pictureOf(cfg.n); drawAdventure(); } };   // back to the picture just played
 function winSheet() {
   if (cfg.mode === 'daily') {
     const s = streak(), other = cfg.diff === 'easy' && !(data.daily[cfg.day] || {}).hard;
@@ -193,7 +193,7 @@ function winSheet() {
     const g = A.fit($('wc'), 220, 110); A.winged(g, 110, 62, 74, cfg.diff === 'hard' ? A.BLOCKS[1] : A.BLOCKS[3], .3, -.08, cfg.diff === 'hard' ? 1 : 3); return;
   }
   const i = L.pictureOf(cfg.n), p = P.list[i], done = L.shown(data.level, i), full = G.first && done === p.cells.length, n = data.level + 1, more = n <= L.TOTAL;
-  openSheet('<h2>' + (full ? 'Picture complete!' : 'Level ' + cfg.n + ' won!') + '</h2><canvas id="wc"></canvas><p>' + p.name + ', ' + done + ' of ' + p.cells.length + '</p>' + (more ? '<button class="main" data-act="next">Level ' + n + '</button>' : '') + '<button class="main alt" data-act="leave">See the picture</button>', leave);
+  openSheet('<h2>' + (full ? 'Picture complete!' : 'Level ' + L.numberIn(cfg.n) + ' won!') + '</h2><canvas id="wc"></canvas><p>' + p.name + ', ' + done + ' of ' + p.cells.length + '</p>' + (more ? '<button class="main" data-act="next">' + (L.pictureOf(n) !== i ? 'Start the next picture' : 'Level ' + L.numberIn(n)) + '</button>' : '') + '<button class="main alt" data-act="leave">See the picture</button>', leave);
   const c = $('wc'), t0 = performance.now(), size = Math.min(230, window.innerHeight * .36), still = matchMedia('(prefers-reduced-motion: reduce)').matches || !G.first;
   (function step(now) { if (!c.isConnected) return; const t = Math.max(0, (now - t0 - 250) / 800); A.picture(c, p, done, size, still || t >= 1 ? undefined : t); if (!still && t < 1) requestAnimationFrame(step); })(t0);
 }
@@ -251,7 +251,7 @@ document.addEventListener('click', e => {
   else if (b.classList.contains('back')) back();
   else ({ goAdventure: () => go('adventure'), goDaily: () => go('daily'), goClassic: () => startClassic(false),
     picPrev: () => { picIndex--; drawAdventure(); }, picNext: () => { picIndex++; drawAdventure(); },
-    calPrev: () => { month--; drawDaily(); }, calNext: () => { month++; drawDaily(); }, advStart: () => startLevel(data.level + 1) }[b.id] || (() => {}))();
+    calPrev: () => { month--; drawDaily(); }, calNext: () => { month++; drawDaily(); }, advStart: () => { const i = L.pictureOf(data.level + 1); if (i !== picIndex) { picIndex = i; drawAdventure(); } else startLevel(data.level + 1); } }[b.id] || (() => {}))();
 });
 function back() {
   if (!$('veil').hidden) return sheetBack && sheetBack();

@@ -2,7 +2,7 @@
 
 A block puzzle game for Android. No ads, no accounts. The app goes online only when you tap **Check for update** in Settings.
 
-- **Adventure:** 1,013 levels across 10 pixel pictures. Each win uncovers one square, and every picture climbs from easy to very hard. Levels ask for gems or a total number of blocks.
+- **Adventure:** 10 pixel pictures, each its own puzzle. Every square is a level: win it to uncover it. Levels start again at 1 in each picture and climb from easy to very hard. Levels ask for gems or a total number of blocks.
 - **Clean sweep:** empty the whole board for a bonus.
 - **Daily challenge:** a new puzzle each day on Easy and Hard, rotating between gem hunt, high score and limited moves. Everyone gets the same pieces.
 - **Classic:** endless play for a high score.

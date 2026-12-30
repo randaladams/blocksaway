@@ -10,6 +10,8 @@ const FIRST = [];                 // number of levels before each picture
 let TOTAL = 0;
 P.list.forEach(p => { FIRST.push(TOTAL); TOTAL += p.cells.length; });
 const pictureOf = n => { let i = PICTURES - 1; while (FIRST[i] >= n) i--; return i; };
+/* The number players see: levels start again at 1 in every picture. */
+const numberIn = n => n - FIRST[pictureOf(n)];
 /* How many squares of picture i are uncovered after winning `done` levels. */
 const shown = (done, i) => Math.max(0, Math.min(P.list[i].cells.length, done - FIRST[i]));
 
@@ -150,6 +152,6 @@ function daily(key, diff) {
   throw new Error('No playable daily for ' + key);
 }
 
-const api = { PICTURES, TOTAL, FIRST, TIERS, FINALE, tier, isBlocks, pictureOf, shown, level, classic, daily, dailyType, dayNumber };
+const api = { PICTURES, TOTAL, FIRST, TIERS, FINALE, tier, isBlocks, pictureOf, numberIn, shown, level, classic, daily, dailyType, dayNumber };
 if (typeof module !== 'undefined') module.exports = api; else root.Levels = api;
 })(this);
