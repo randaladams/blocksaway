@@ -2,7 +2,8 @@
 
 A block puzzle game for Android. No ads, no accounts. The app goes online only when you tap **Check for update** in Settings.
 
-- **Adventure:** 120 levels on Easy and another 120 on Hard. Collect gems; each win uncovers part of a pixel picture.
+- **Adventure:** 1,013 levels across 10 pixel pictures. Each win uncovers one square, and every picture climbs from easy to very hard. Levels ask for gems or a total number of blocks.
+- **Clean sweep:** empty the whole board for a bonus.
 - **Daily challenge:** a new puzzle each day on Easy and Hard, rotating between gem hunt, high score and limited moves. Everyone gets the same pieces.
 - **Classic:** endless play for a high score.
 
@@ -18,11 +19,11 @@ Every push to `main` builds a new version and updates that link. Installing it o
 | --- | --- |
 | `web/` | The whole game. Open `web/index.html` in a browser to play. |
 | `web/js/engine.js` | Rules, pieces and scoring |
-| `web/js/levels.js` | Level difficulty and daily challenges |
+| `web/js/levels.js` | Level difficulty, goals and daily challenges |
 | `web/js/pictures.js` | The pixel pictures, drawn as text |
 | `web/js/art.js`, `stage.js` | Artwork, board drawing and controls |
 | `android/` | The Android app that wraps `web/`. Open this folder in Android Studio. |
-| `test/run.js` | `node test/run.js` checks the rules, all 240 levels and a year of daily challenges |
+| `test/run.js` | `node test/run.js` checks the rules, every level and a year of daily challenges |
 
 The keyboard works too: arrow keys, Enter and Escape. A TV remote sends the same keys.
 
