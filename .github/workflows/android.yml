@@ -1,0 +1,28 @@
+name: Android app
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node test/run.js
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Build the APK
+        working-directory: android
+        run: |
+          bash ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../BlocksAway.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlocksAway-apk
+          path: BlocksAway.apk
+          if-no-files-found: error
